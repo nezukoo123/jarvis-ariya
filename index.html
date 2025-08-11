@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>J.A.R.V.I.S Protocol Activation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: radial-gradient(#010d15, #000);
+      font-family: 'Orbitron', sans-serif;
+      color: cyan;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    h1 {
+      text-shadow: 0 0 10px cyan;
+      margin-bottom: 20px;
+    }
+
+    #commandInput {
+      background: transparent;
+      border: 1px solid cyan;
+      padding: 10px;
+      color: cyan;
+      font-size: 16px;
+      width: 300px;
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    #protocolOverlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      width: 100vw;
+      background: rgba(0, 0, 0, 0.9);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+
+    .overlay-content {
+      animation: fadeIn 0.6s ease-in-out;
+      text-align: center;
+    }
+
+    .wave-circle svg {
+      width: 300px;
+      height: 300px;
+    }
+
+    .circle {
+      fill: none;
+      stroke: cyan;
+      stroke-width: 1.5;
+      opacity: 0.7;
+    }
+
+    .ring1 {
+      stroke-dasharray: 5 5;
+      animation: rotateRing 6s linear infinite;
+    }
+
+    .ring2 {
+      stroke-dasharray: 2 10;
+      animation: rotateRingReverse 4s linear infinite;
+    }
+
+    .pulse-ring {
+      stroke: #00ffff88;
+      stroke-width: 3;
+      animation: pulseRing 1.5s ease-in-out infinite;
+    }
+
+    text {
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+
+    .prompt {
+      margin-top: 25px;
+      font-size: 14px;
+      color: cyan;
+      animation: blink 1.5s infinite;
+    }
+
+    @keyframes rotateRing {
+      from { transform: rotate(0deg); transform-origin: center; }
+      to { transform: rotate(360deg); transform-origin: center; }
+    }
+
+    @keyframes rotateRingReverse {
+      from { transform: rotate(360deg); transform-origin: center; }
+      to { transform: rotate(0deg); transform-origin: center; }
+    }
+
+    @keyframes pulseRing {
+      0% { stroke-width: 2; opacity: 0.5; }
+      50% { stroke-width: 6; opacity: 1; }
+      100% { stroke-width: 2; opacity: 0.5; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Type a Command</h1>
+  <input id="commandInput" placeholder="e.g., activate protocol">
+
+  <!-- PROTOCOL ANIMATION -->
+  <div id="protocolOverlay">
+    <div class="overlay-content">
+      <div class="wave-circle">
+        <svg viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="90" class="circle ring1"/>
+          <circle cx="100" cy="100" r="70" class="circle ring2"/>
+          <circle cx="100" cy="100" r="50" class="circle pulse-ring"/>
+          <text x="50%" y="50%" text-anchor="middle" fill="cyan" font-size="12" dy=".3em">J.A.R.V.I.S PROTOCOL</text>
+        </svg>
+      </div>
+      <div class="prompt">Awaiting final authorization... Press ENTER.</div>
+    </div>
+  </div>
+
+  <script>
+    let protocolActive = false;
+    const input = document.getElementById('commandInput');
+    const overlay = document.getElementById('protocolOverlay');
+
+    input.addEventListener('keypress', function (e) {
+      if (e.key === 'Enter') {
+        const command = input.value.toLowerCase().trim();
+        if (!protocolActive && command.includes('activate protocol')) {
+          activateProtocol();
+        } else if (protocolActive) {
+          window.location.href = 'dashboard.html';
+        }
+        input.value = '';
+      }
+    });
+
+    function activateProtocol() {
+      overlay.style.display = 'flex';
+      protocolActive = true;
+
+      if ('speechSynthesis' in window) {
+        const msg = new SpeechSynthesisUtterance("Activating protocol");
+        msg.pitch = 1;
+        msg.rate = 1;
+        msg.lang = 'en-US';
+        window.speechSynthesis.speak(msg);
+      }
+    }
+  </script>
+
+</body>
+</html>

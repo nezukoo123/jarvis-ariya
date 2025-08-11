@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>J.A.R.V.I.S — Offline Voice Assistant Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin:0; padding:0; }
+    body {
+      font-family: 'Orbitron', sans-serif;
+      background: linear-gradient(180deg,#020710,#000);
+      color: #00f0ff;
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+    }
+
+    header {
+      padding:14px 24px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      background:rgba(0,255,255,0.03);
+      border-bottom:1px solid #00ffff22;
+      backdrop-filter: blur(4px);
+    }
+    header .title { font-size:18px; letter-spacing:1px; }
+    header .clock { font-size:14px; opacity:0.95; }
+
+    .main {
+      display:grid;
+      grid-template-columns: 260px 1fr 360px;
+      gap:20px;
+      padding:22px;
+      flex:1;
+    }
+
+    .glass {
+      background: rgba(0,255,255,0.04);
+      border: 1px solid #00ffff22;
+      border-radius:12px;
+      padding:14px;
+      box-shadow: 0 0 18px #00ffff11;
+      backdrop-filter: blur(6px);
+    }
+
+    h3 {
+      margin-bottom:10px;
+      font-size:16px;
+      border-bottom:1px solid #00ffff15;
+      padding-bottom:8px;
+    }
+
+    /* LEFT: stats */
+    .stat { margin:10px 0; }
+    .bar {
+      height:12px; border-radius:6px; background:#071018; overflow:hidden; border:1px solid #00ffff14;
+      margin-top:6px;
+    }
+    .bar .fill { height:100%; background:linear-gradient(90deg,#00f0ff,#0088ff); box-shadow:0 0 8px #00f0ff66; width:60%; }
+
+    /* CENTER: radar and primary panels */
+    .radar-box { display:flex; flex-direction:column; gap:12px; align-items:center; }
+    .radar-svg { width:100%; max-width:520px; height:320px; }
+
+    /* RIGHT: todo + chat */
+    #todoList { margin-top:8px; padding-left:18px; color:#cfffff; }
+    #todoList li { margin-bottom:6px; list-style: square; }
+
+    .input, input[type="text"] {
+      margin-top:8px;
+      width:100%;
+      padding:8px;
+      background:transparent;
+      border:1px solid #00f0ff33;
+      color:#00f0ff;
+      border-radius:6px;
+    }
+
+    button {
+      margin-top:8px;
+      padding:8px;
+      width:100%;
+      border:none;
+      background:#00f0ff;
+      color:#000;
+      font-weight:700;
+      cursor:pointer;
+      border-radius:6px;
+    }
+
+    /* Chat area */
+    .chat {
+      display:flex; flex-direction:column; height:420px;
+    }
+    .chat-log {
+      flex:1; overflow:auto; padding:10px; border:1px solid #00ffff12; background:rgba(0,0,0,0.15); border-radius:8px;
+    }
+    .msg.user { color:#aeefff; margin:8px 0; }
+    .msg.jarvis { color:#ffd; margin:8px 0; opacity:0.95; }
+
+    .status-line { margin-top:8px; font-size:13px; color:#99f6ff; opacity:0.9; }
+
+    footer {
+      padding:10px 12px; text-align:center; color:#00f0ff88; border-top:1px solid #00fff022; font-weight:700;
+    }
+
+    /* small screens */
+    @media (max-width: 980px) {
+      .main { grid-template-columns: 1fr; }
+      .chat { height:260px; }
+      .radar-svg { height:220px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">J.A.R.V.I.S — OFFLINE ASSISTANT</div>
+    <div class="clock" id="clock">--:--</div>
+  </header>
+
+  <div class="main">
+    <!-- LEFT: System & weather -->
+    <aside class="glass">
+      <h3>SYSTEM</h3>
+      <div class="stat">
+        <div>CPU</div>
+        <div class="bar"><div class="fill" id="cpuFill" style="width:55%"></div></div>
+      </div>
+      <div class="stat">
+        <div>RAM</div>
+        <div class="bar"><div class="fill" id="ramFill" style="width:72%"></div></div>
+      </div>
+      <div class="stat">
+        <div>Battery</div>
+        <div class="bar"><div class="fill" id="batFill" style="width:88%"></div></div>
+      </div>
+
+      <h3 style="margin-top:14px">WEATHER</h3>
+      <div>Stark Tower</div>
+      <div style="margin-top:6px"><strong id="weatherTemp">32°C</strong> — Clear</div>
+
+      <h3 style="margin-top:14px">CAMERA</h3>
+      <div>Camera: <strong id="camStatus">OFF</strong></div>
+      <div style="margin-top:8px">
+        <button id="toggleCamBtn">Toggle Camera</button>
+      </div>
+
+      <div style="margin-top:12px; font-size:13px; color:#99f0ff88">
+        Tip: say <em>"help"</em> to list commands.
+      </div>
+    </aside>
+
+    <!-- CENTER -->
+    <section class="glass">
+      <h3>RADAR</h3>
+      <div class="radar-box">
+        <svg class="radar-svg" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <radialGradient id="g" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#00f0ff22" />
+              <stop offset="100%" stop-color="transparent" />
+            </radialGradient>
+          </defs>
+
+          <circle cx="160" cy="160" r="150" stroke="#00f0ff26" fill="none" />
+          <circle cx="160" cy="160" r="110" stroke="#00f0ff18" fill="none" />
+          <circle cx="160" cy="160" r="70" stroke="#00f0ff10" fill="none" />
+          <circle cx="160" cy="160" r="30" stroke="#00f0ff10" fill="none" />
+          <line x1="160" y1="160" x2="160" y2="0" stroke="#00f0ff88" stroke-width="2">
+            <animateTransform attributeName="transform" begin="0s" dur="4s" attributeType="XML" type="rotate" from="0 160 160" to="360 160 160" repeatCount="indefinite" />
+          </line>
+          <!-- one blip (example) -->
+          <circle id="blip" cx="230" cy="70" r="3" fill="#00fff099" style="opacity:0.9"></circle>
+        </svg>
+      </div>
+
+      <h3 style="margin-top:14px">SYSTEM STATUS</h3>
+      <div id="systemStatus">J.A.R.V.I.S Operational — Offline Mode</div>
+    </section>
+
+    <!-- RIGHT: To-do and Chat -->
+    <aside class="glass">
+      <h3>TO-DO</h3>
+      <ul id="todoList">
+        <li>Recharge Arc Reactor</li>
+        <li>Scan Perimeter</li>
+      </ul>
+      <input id="todoInput" class="input" type="text" placeholder="Add a task (or say 'add ...')">
+
+      <button id="todoAddBtn">Add Task</button>
+
+      <h3 style="margin-top:14px">CHAT & VOICE</h3>
+      <div class="chat">
+        <div class="chat-log" id="chatLog">
+          <div class="msg jarvis">J.A.R.V.I.S: Ready and listening...</div>
+        </div>
+        <div class="status-line" id="voiceStatus">Status: initializing microphone...</div>
+
+        <input id="typedInput" class="input" type="text" placeholder="Type command & press Enter">
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button id="speakBtn">Speak (test)</button>
+          <button id="stopListenBtn">Stop Listening</button>
+          <button id="startListenBtn" style="display:none">Start Listening</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>CREATED BY ARIYA</footer>
+
+  <script>
+  // ---------- helpers ----------
+  function speak(text, opts = {}) {
+    if (!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = opts.lang || 'en-US';
+    u.pitch = opts.pitch ?? 1;
+    u.rate = opts.rate ?? 1;
+    window.speechSynthesis.cancel(); // stop any speaking
+    window.speechSynthesis.speak(u);
+  }
+
+  function appendChat(where, text, who='jarvis') {
+    const log = document.getElementById('chatLog');
+    const p = document.createElement('div');
+    p.className = 'msg ' + (who === 'user' ? 'user' : 'jarvis');
+    p.textContent = (who === 'user' ? 'You: ' : 'J.A.R.V.I.S: ') + text;
+    log.appendChild(p);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  // ---------- clock ----------
+  function updateClock() {
+    const clock = document.getElementById('clock');
+    const now = new Date();
+    const hh = now.getHours();
+    const mm = String(now.getMinutes()).padStart(2,'0');
+    const ss = String(now.getSeconds()).padStart(2,'0');
+    const ampm = hh >= 12 ? 'PM' : 'AM';
+    const h12 = hh % 12 || 12;
+    clock.textContent = `${h12}:${mm}:${ss} ${ampm}`;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // ---------- to-do ----------
+  const todoListEl = document.getElementById('todoList');
+  const todoInput = document.getElementById('todoInput');
+  const todoAddBtn = document.getElementById('todoAddBtn');
+
+  function addTaskFromText(task) {
+    if (!task) return false;
+    const li = document.createElement('li');
+    li.textContent = task;
+    todoListEl.appendChild(li);
+    return true;
+  }
+
+  todoAddBtn.addEventListener('click', () => {
+    const t = todoInput.value.trim();
+    if (t) { addTaskFromText(t); todoInput.value = ''; appendChat('chatLog', `Added task: ${t}`, 'jarvis'); speak(`Added task ${t}`); }
+  });
+  todoInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') todoAddBtn.click();
+  });
+
+  // ---------- camera toggle ----------
+  const camBtn = document.getElementById('toggleCamBtn');
+  const camStatus = document.getElementById('camStatus');
+  let camOn = false;
+  camBtn.addEventListener('click', () => {
+    camOn = !camOn;
+    camStatus.textContent = camOn ? 'ON' : 'OFF';
+    appendChat('chatLog', `Camera turned ${camOn ? 'on' : 'off'}`, 'jarvis');
+    speak(`Camera ${camOn ? 'activated' : 'deactivated'}`);
+  });
+
+  // ---------- simple NLU / command handling ----------
+  function handleCommand(text) {
+    const t = text.toLowerCase().trim();
+    appendChat('chatLog', text, 'user');
+
+    // time/date
+    if (/(what.*time|time is it|current time)/.test(t)) {
+      const now = new Date();
+      const resp = `The time is ${now.toLocaleTimeString()}.`;
+      appendChat('chatLog', resp, 'jarvis'); speak(resp);
+      return;
+    }
+    if (/(what.*date|today|date)/.test(t)) {
+      const now = new Date();
+      const resp = `Today is ${now.toLocaleDateString()}.`;
+      appendChat('chatLog', resp, 'jarvis'); speak(resp);
+      return;
+    }
+
+    // add to-do: "add buy milk" or "add buy milk to my to-do"
+    let m = t.match(/(?:add|put|append)\s+(?:to my to-?do\s+)?(.+)/);
+    if (m && m[1]) {
+      const task = m[1].replace(/\s+to my to-?do$/,'').trim();
+      if (addTaskFromText(task)) {
+        const resp = `Added "${task}" to your to-do list.`;
+        appendChat('chatLog', resp, 'jarvis'); speak(resp);
+      } else {
+        appendChat('chatLog','I could not add that task.','jarvis'); speak('I could not add that task.');
+      }
+      return;
+    }
+
+    // clear tasks
+    if (/clear (my )?(tasks|to-?do|list)/.test(t) || /delete (all )?(tasks|to-?do)/.test(t)) {
+      todoListEl.innerHTML = '';
+      appendChat('chatLog','All tasks cleared.','jarvis'); speak('All tasks cleared');
+      return;
+    }
+
+    // show status / system
+    if (/status|system status|show status|how are you/.test(t)) {
+      const resp = `All systems nominal. CPU ${document.getElementById('cpuFill').style.width || '55%'}. RAM ${document.getElementById('ramFill').style.width || '72%'}.`;
+      appendChat('chatLog', resp, 'jarvis'); speak(resp);
+      return;
+    }
+
+    // weather (dummy offline)
+    if (/weather|temperature|forecast/.test(t)) {
+      const resp = `The weather at Stark Tower is ${document.getElementById('weatherTemp').textContent}.`;
+      appendChat('chatLog', resp, 'jarvis'); speak(resp);
+      return;
+    }
+
+    // help
+    if (/help|commands|what can you do/.test(t)) {
+      const resp = `I understand commands like: time, date, add [task], clear tasks, show status, weather, and help.`;
+      appendChat('chatLog', resp, 'jarvis'); speak(resp);
+      return;
+    }
+
+    // default fallback
+    const fallback = `Sorry, I didn't understand. Say "help" to list commands.`;
+    appendChat('chatLog', fallback, 'jarvis'); speak(fallback);
+  }
+
+  // ---------- typed input handling ----------
+  const typedInput = document.getElementById('typedInput');
+  typedInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      const v = typedInput.value.trim();
+      if (!v) return;
+      handleCommand(v);
+      typedInput.value = '';
+    }
+  });
+
+  // ---------- SpeechRecognition (auto-listen) ----------
+  let recognition;
+  let listening = false;
+  const voiceStatus = document.getElementById('voiceStatus');
+  const speakBtn = document.getElementById('speakBtn');
+  const stopListenBtn = document.getElementById('stopListenBtn');
+  const startListenBtn = document.getElementById('startListenBtn');
+
+  function setupRecognition() {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      voiceStatus.textContent = "SpeechRecognition not supported in this browser.";
+      appendChat('chatLog','SpeechRecognition not supported in this browser. Try Chrome/Edge.', 'jarvis');
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SR();
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+
+    recognition.onstart = () => { listening = true; voiceStatus.textContent = "Listening (auto)..."; };
+    recognition.onend = () => { listening = false; voiceStatus.textContent = "Microphone stopped. Auto-restart soon."; /* auto-restart */ setTimeout(() => { if (!listening) recognition.start(); }, 800); };
+    recognition.onerror = (ev) => { console.error('SpeechRecognition error', ev); voiceStatus.textContent = "Mic error: " + (ev.error || ev.message); };
+
+    recognition.onresult = (ev) => {
+      const res = ev.results[ev.results.length - 1];
+      const text = res[0].transcript.trim();
+      // show and handle
+      appendChat('chatLog', text, 'user');
+      handleCommand(text);
+    };
+    try {
+      recognition.start();
+    } catch (e) {
+      console.warn('recognition start failed', e);
+    }
+  }
+
+  // start auto listening
+  setupRecognition();
+
+  // start/stop controls
+  stopListenBtn.addEventListener('click', () => {
+    if (recognition && listening) { recognition.stop(); voiceStatus.textContent = 'Stopped by user'; stopListenBtn.style.display='none'; startListenBtn.style.display='inline-block'; }
+  });
+  startListenBtn.addEventListener('click', () => {
+    if (recognition && !listening) { recognition.start(); stopListenBtn.style.display='inline-block'; startListenBtn.style.display='none'; }
+  });
+
+  // quick test speak
+  speakBtn.addEventListener('click', () => {
+    speak('Testing voice response. J.A.R.V.I.S online.');
+    appendChat('chatLog','Voice test requested','jarvis');
+  });
+
+  // safety: when page hidden, pause recognition to save resources
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && recognition && listening) {
+      recognition.stop();
+    } else if (!document.hidden && recognition && !listening) {
+      recognition.start();
+    }
+  });
+
+  // done
+  appendChat('chatLog','J.A.R.V.I.S is ready (offline mode). Say "help" to get commands.', 'jarvis');
+
+  </script>
+</body>
+</html>
